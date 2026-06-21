@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bảng Xuất Hàng Co.op</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #0a1628;
+    color: #e8f4fd;
+    font-family: Arial, sans-serif;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* TOP BAR */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 24px;
+    background: linear-gradient(90deg, #0d2137 0%, #122b45 100%);
+    border-bottom: 2px solid #1e5a8e;
+    flex-shrink: 0;
+  }
+  .logo {
+    font-size: 22px;
+    font-weight: 700;
+    color: #5dade2;
+    letter-spacing: 1px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .logo span { color: #fff; }
+  .clock-block { text-align: right; }
+  .clock {
+    font-size: 36px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: #f0e68c;
+    letter-spacing: 2px;
+  }
+  .date { font-size: 13px; color: #85c1e9; margin-top: 2px; }
+
+  /* CONTROLS */
+  .controls {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    padding: 8px 24px;
+    background: #0d2137;
+    border-bottom: 1px solid #1a3a5c;
+    flex-shrink: 0;
+    flex-wrap: wrap;
+  }
+  .search-box {
+    flex: 1;
+    min-width: 200px;
+    background: #122b45;
+    border: 1px solid #1e5a8e;
+    border-radius: 6px;
+    padding: 7px 14px;
+    color: #e8f4fd;
+    font-size: 14px;
+  }
+  .search-box::placeholder { color: #5d8aa8; }
+  .search-box:focus { outline: none; border-color: #5dade2; }
+  .btn {
+    padding: 7px 18px;
+    border-radius: 6px;
+    border: 1px solid #1e5a8e;
+    background: #122b45;
+    color: #85c1e9;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+  .btn:hover { background: #1a3a5c; }
+  .btn.active { background: #1a5276; color: #fff; border-color: #5dade2; }
+  .btn.green.active { background: #1e8449; color: #fff; border-color: #27ae60; }
+  .status-count {
+    font-size: 12px;
+    color: #5d8aa8;
+    margin-left: auto;
+    white-space: nowrap;
+  }
+
+  /* TABLE */
+  .table-wrap {
+    flex: 1;
+    overflow-y: auto;
+    padding: 0 16px 16px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+  }
+  thead {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  thead tr {
+    background: #0d2137;
+    border-bottom: 2px solid #1e5a8e;
+  }
+  th {
+    padding: 10px 14px;
+    text-align: left;
+    font-size: 12px;
+    font-weight: 700;
+    color: #85c1e9;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+  th:not(:first-child) { text-align: center; }
+
+  tbody tr {
+    border-bottom: 1px solid #1a3a5c;
+    transition: background 0.1s;
+  }
+  tbody tr:hover { background: rgba(93,173,226,0.06); }
+
+  /* Row states */
+  tr.row-active { background: transparent; }
+  tr.row-soon { background: rgba(243,156,18,0.12); }
+  tr.row-expired { display: none; }
+  tr.row-expired.show { display: table-row; opacity: 0.38; }
+
+  td {
+    padding: 10px 14px;
+    vertical-align: middle;
+  }
+  td:not(:first-child):not(:last-child) { text-align: center; }
+
+  .name-cell { font-weight: 600; font-size: 15px; color: #e8f4fd; }
+  .time-cell { font-variant-numeric: tabular-nums; font-size: 13px; color: #aed6f1; }
+  .time-chip {
+    display: inline-block;
+    background: #1a3a5c;
+    border: 1px solid #1e5a8e;
+    border-radius: 4px;
+    padding: 2px 8px;
+    margin: 2px 3px;
+    font-size: 13px;
+    color: #aed6f1;
+    font-variant-numeric: tabular-nums;
+  }
+  .time-chip.next {
+    background: #1e5a8e;
+    border-color: #5dade2;
+    color: #e8f4fd;
+    font-weight: 700;
+  }
+  .time-chip.past { opacity: 0.35; text-decoration: line-through; }
+
+  .taiging-cell {
+    font-size: 13px;
+    font-weight: 700;
+    color: #f0e68c;
+    text-align: center;
+    letter-spacing: 0.05em;
+  }
+
+  /* Badges */
+  .badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+  }
+  .badge-mart { background: #1a4a7a; color: #85c1e9; }
+  .badge-food { background: #4a1a7a; color: #c39bd3; }
+  .badge-active { background: #1e5a2e; color: #82e0aa; }
+  .badge-soon {
+    background: #7d5a00;
+    color: #f9e79f;
+    animation: pulse 1.2s ease-in-out infinite;
+  }
+  .badge-expired { background: #2c3e50; color: #7f8c8d; }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.6; }
+  }
+
+  /* Separator */
+  .sep-row td {
+    background: #0d2137;
+    color: #5d8aa8;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    padding: 4px 14px;
+    text-transform: uppercase;
+  }
+
+  /* Fullscreen hint */
+  .hint {
+    text-align: center;
+    font-size: 11px;
+    color: #2e5f7a;
+    padding: 4px;
+    flex-shrink: 0;
+  }
+
+  /* Edit modal */
+  .modal-overlay {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.7);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: #122b45;
+    border: 1px solid #1e5a8e;
+    border-radius: 10px;
+    padding: 24px;
+    width: 480px;
+    max-height: 80vh;
+    overflow-y: auto;
+  }
+  .modal h3 { color: #5dade2; font-size: 16px; margin-bottom: 16px; }
+  .modal label { font-size: 12px; color: #85c1e9; display: block; margin-bottom: 4px; margin-top: 12px; }
+  .modal input, .modal select {
+    width: 100%;
+    background: #0d2137;
+    border: 1px solid #1e5a8e;
+    border-radius: 6px;
+    padding: 8px 12px;
+    color: #e8f4fd;
+    font-size: 14px;
+  }
+  .modal input:focus, .modal select:focus { outline: none; border-color: #5dade2; }
+  .modal-btns { display: flex; gap: 10px; margin-top: 20px; justify-content: flex-end; }
+  .modal-btns button {
+    padding: 8px 20px;
+    border-radius: 6px;
+    border: none;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .btn-save { background: #1a5276; color: #fff; }
+  .btn-save:hover { background: #2874a6; }
+  .btn-cancel { background: #1a3a5c; color: #85c1e9; }
+  .btn-del { background: #7b241c; color: #f1948a; margin-right: auto; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="logo">
+    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#5dade2" stroke-width="2"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/></svg>
+    BẢNG XUẤT HÀNG <span>CO.OP</span>
+  </div>
+  <div class="clock-block">
+    <div class="clock" id="clock">--:--:--</div>
+    <div class="date" id="date-display"></div>
+  </div>
+</div>
+
+<div class="controls">
+  <input class="search-box" type="text" id="search" placeholder="🔍  Tìm điểm giao hàng, TAIGING, giờ xuất..." />
+  <button class="btn active" onclick="setFilter('all',this)">Tất cả</button>
+  <button class="btn" onclick="setFilter('COOPMART',this)">CoopMart</button>
+  <button class="btn" onclick="setFilter('COOPFOOD',this)">CoopFood</button>
+  <button class="btn green" id="btnHidden" onclick="toggleHidden()">👁 Hiện đã qua giờ</button>
+  <button class="btn" onclick="openAdd()" style="border-color:#27ae60;color:#82e0aa">+ Thêm điểm</button>
+  <span class="status-count" id="status-count"></span>
+</div>
+
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Điểm giao hàng</th>
+        <th style="width:90px">Loại</th>
+        <th>TG xuất sáng</th>
+        <th>TG xuất chiều</th>
+        <th style="width:100px">TAIGING</th>
+        <th style="width:110px">Trạng thái</th>
+        <th style="width:60px"></th>
+      </tr>
+    </thead>
+    <tbody id="tbody"></tbody>
+  </table>
+</div>
+
+<div class="hint">Nhấn F11 để fullscreen &nbsp;|&nbsp; Tự cập nhật mỗi phút &nbsp;|&nbsp; Bấm vào hàng để chỉnh sửa</div>
+
+<!-- Edit Modal -->
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <h3 id="modal-title">Thêm điểm giao hàng</h3>
+    <input type="hidden" id="edit-idx" value="-1">
+    <label>Tên điểm giao hàng</label>
+    <input type="text" id="f-ten" placeholder="Ví dụ: Co.opFood Tan Binh">
+    <label>Loại</label>
+    <select id="f-loai">
+      <option value="COOPMART">COOPMART</option>
+      <option value="COOPFOOD">COOPFOOD</option>
+    </select>
+    <label>TG xuất sáng (ví dụ: 7H30 hoặc 7H30-8H15-9H00)</label>
+    <input type="text" id="f-sang" placeholder="7H30">
+    <label>TG xuất chiều (ví dụ: 12H30 hoặc 12H30-13H15)</label>
+    <input type="text" id="f-chieu" placeholder="12H30">
+    <label>TAIGING (ví dụ: D01-D02)</label>
+    <input type="text" id="f-taiging" placeholder="D01-D02">
+    <div class="modal-btns">
+      <button class="btn-del" id="btn-del" onclick="deleteRow()" style="display:none">🗑 Xóa</button>
+      <button class="btn-cancel" onclick="closeModal()">Hủy</button>
+      <button class="btn-save" onclick="saveRow()">💾 Lưu</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ========== DỮ LIỆU ==========
+// Để chỉnh sửa: thêm/bớt dòng trong mảng DATA bên dưới
+// Hoặc dùng nút "+ Thêm điểm" / click vào dòng để sửa trực tiếp trên màn hình
+// Định dạng: [Tên, Loại (COOPMART/COOPFOOD), Giờ xuất sáng, Giờ xuất chiều, TAIGING]
+
+let DATA = [
+  ["PHẠM THẾ HIỂN","COOPMART","8H00","12H30","D28-D29"],
+  ["PHÚ THỌ","COOPMART","7H30-8H15-9H00","12H30-13H15","D30-D31"],
+  ["VĨNH LỘC B","COOPMART","","12H30","D30-D31"],
+  ["HÙNG VƯƠNG","COOPMART","8H00-9H00","","D32-D33"],
+  ["TUY LÝ VƯƠNG","COOPMART","8H30","15H30","D32-D33"],
+  ["SCA CAO THẮNG","COOPMART","","12H30","D34-D35"],
+  ["TẠ QUANG BỬU","COOPMART","8H30-10H00-12H30","","D34-D35"],
+  ["BÌNH TÂN","COOPMART","7H30-8H15-9H00-9H45-10H30","12H30-13H15-14H00-14H45-15H30","D36-D37"],
+  ["Co.opMart Hau Giang","COOPMART","8H30","","D38-D39"],
+  ["Co.opMart Phu Lam","COOPMART","8H30-10H00-12H30","","D38-D39"],
+  ["Co.opMart Long An","COOPMART","9H45","","D40-D41"],
+  ["BÌNH TÂN 02","COOPMART","8H00","","D40-D41"],
+  ["Co.opMart Ben Tre","COOPMART","","15H00","D42-D43"],
+  ["Co.opMart Ben Luc","COOPMART","7H30","","D44"],
+  ["Co.opMart Go Cong","COOPMART","7H30","","D44"],
+  ["Co.opMart Cai Lay","COOPMART","","14H30","D44"],
+  ["Co.opMart My Tho","COOPMART","","14H30","D44"],
+  ["Co.opMart Can Giuoc","COOPMART","7H30","","D44"],
+  ["Co.opMart Cai Be","COOPMART","","14H30","D44"],
+  ["Co.opMart Can Gio","COOPMART","7H30-8H15-9H00","12H30-13H15","D26-D27"],
+  ["Co.opMart Nguyen Binh","COOPMART","","12H30","D26-D27"],
+  ["Co.opFood Vanh Dai","COOPFOOD","","12H30",""],
+  ["CFood An Duong Vuong 451","COOPFOOD","","12H30",""],
+  ["Co.opFood Ly Chieu Hoang 113","COOPFOOD","","12H30",""],
+  ["Co.opFood Tran Xuan Soan","COOPFOOD","","12H30","D03-D04"],
+  ["Co.opFood An Lac","COOPFOOD","8H00","","D05-D06"],
+  ["Co.opFood Vision","COOPFOOD","8H00","",""],
+  ["CoopFood Duong So 1 Ten Lua","COOPFOOD","8H00","",""],
+  ["Co.opFood CC Akari City","COOPFOOD","8H00","",""],
+  ["Co.opFood KCN Vinh Loc","COOPFOOD","","12H30",""],
+  ["Co.opFood Le Van Quoi","COOPFOOD","9H00","",""],
+  ["Co.opFood 418 Tran Van Giau","COOPFOOD","9H00","",""],
+  ["Co.opFood Green Hills","COOPFOOD","","13H00",""],
+  ["Co.opFood Gia Phu","COOPFOOD","","13H00",""],
+  ["Co.opFood Tan Son Nhi 387","COOPFOOD","9H00","","D07-D08"],
+  ["Co.opFood Vuon Lai 192","COOPFOOD","","13H00",""],
+  ["Co.opFood Quach Dinh Bao","COOPFOOD","9H00","",""],
+  ["Co.opFood Phan Dinh Phung","COOPFOOD","9H00","",""],
+  ["Co.opFood Lam Van Ben","COOPFOOD","8H00","12H30","D09-D10"],
+  ["Co.opFood Lam Van Ben 22","COOPFOOD","8H00","12H30",""],
+  ["Co.opFood Savimex","COOPFOOD","","12H30",""],
+  ["Co.opFood CC Belleza","COOPFOOD","7H30","",""],
+  ["Co.opFood Huynh Tan Phat","COOPFOOD","","12H30",""],
+  ["Co.opFood CC Carina","COOPFOOD","8H00","12H30","D11-D12"],
+  ["Co.opFood Truong Dinh Hoi","COOPFOOD","8H00","12H30",""],
+  ["CFood CC Diamond Riverside","COOPFOOD","8H00","12H30",""],
+  ["Co.opFood Bong Sao","COOPFOOD","8H00","12H30",""],
+  ["Co.opFood Ehome 3","COOPFOOD","8H00","12H30",""],
+  ["Co.opFood Hung Phu","COOPFOOD","9H00","",""],
+  ["Co.opFood Le Van Luong 1187","COOPFOOD","9H00","","D13-D14"],
+  ["Co.opFood Phuoc Kien","COOPFOOD","9H00","",""],
+  ["Co.opFood CC Dragon Hill","COOPFOOD","9H00","",""],
+  ["Co.opFood Binh Khanh","COOPFOOD","","12H30",""],
+  ["Co.opFood CC Phu Gia","COOPFOOD","","12H30",""],
+  ["Co.opFood Ho Van Long 70","COOPFOOD","","12H30","D01-D02"],
+  ["CFood Truong Phuoc Phan","COOPFOOD","","12H30",""],
+  ["Co.opFood Ho Van Long 30","COOPFOOD","","12H30",""],
+  ["Co.opFood Lien Khu 4-5","COOPFOOD","9H00","",""],
+  ["Co.opFood Quoc Lo 50","COOPFOOD","9H00","13H00","D03-D04"],
+  ["Co.opFood Conic Sky","COOPFOOD","9H00","13H00",""],
+  ["Co.opFood Tan Quy Tay","COOPFOOD","7H30","",""],
+  ["Co.opFood CC Hoang Quan","COOPFOOD","7H30","",""],
+  ["Co.opFood CC Hoang Quan 2","COOPFOOD","7H30","",""],
+  ["Co.opFood Chung cu Westgate","COOPFOOD","7H30","",""],
+  ["Co.opFood Mizuki","COOPFOOD","","13H00",""],
+  ["Co.opFood Long Hau","COOPFOOD","8H00","",""],
+  ["Co.opFood LA Tan Kim","COOPFOOD","","13H00",""],
+  ["Co.opFood Bach Dang","COOPFOOD","","15H30","D05-D06"],
+  ["Co.opFood Binh Gia","COOPFOOD","9H00","",""],
+  ["Co.opFood Truong Cong Dinh","COOPFOOD","9H00","",""],
+  ["Co.opFood Thang Long 31","COOPFOOD","","15H30",""],
+  ["Co.opFood Tran Van Danh 12","COOPFOOD","9H00","12H30",""],
+  ["Co.opFood Nguyen Thai Binh","COOPFOOD","9H00","12H30",""],
+  ["Co.opFood D20 Vo Van Van","COOPFOOD","","13H00","D07-D08"],
+  ["Co.opFood Lien Ap 2-6","COOPFOOD","","13H00",""],
+  ["Co.opFood CC Happy City","COOPFOOD","","13H00",""],
+  ["Co.opFood Tay Thanh","COOPFOOD","","12H30",""],
+  ["Co.opFood Tan Huong 262","COOPFOOD","","12H30",""],
+  ["Co.opFood Phan Van Tri","COOPFOOD","9H00","12H30","D09-D10"],
+  ["Co.opFood The Garden Mall","COOPFOOD","9H00","12H30",""],
+  ["Co.opFood Nguyen Ba Tong","COOPFOOD","8H00","12H30","D13-D14"],
+  ["Co.opFood Nguyen Cuu Dam","COOPFOOD","8H00","12H30",""],
+  ["Co.opFood 85 Nguyen Son","COOPFOOD","8H00","12H30",""],
+  ["Co.opFood Saigon Town","COOPFOOD","8H00","12H30",""],
+  ["Co.opFood Nguyen Van Tao","COOPFOOD","8H00","","D11-D12"],
+  ["Co.opFood CC Phu Hoang Anh","COOPFOOD","7H30","",""],
+  ["Co.opFood CC Hoang Anh Gold House","COOPFOOD","7H30","",""],
+  ["Co.opFood Phu Xuan","COOPFOOD","","12H30",""],
+  ["Co.opFood Nha Be","COOPFOOD","","12H30",""],
+];
+
+// ========== LOGIC ==========
+let filterLoai = "all";
+let showHidden = false;
+let searchVal = "";
+
+function parseTime(str) {
+  if (!str) return [];
+  return str.split("-").map(s => {
+    const m = s.trim().match(/(\d+)H(\d+)/i);
+    return m ? parseInt(m[1]) * 60 + parseInt(m[2]) : null;
+  }).filter(x => x !== null);
+}
+
+function getNow() {
+  const d = new Date();
+  return d.getHours() * 60 + d.getMinutes();
+}
+
+function getStatus(row) {
+  const now = getNow();
+  const all = [...parseTime(row[2]), ...parseTime(row[3])];
+  if (all.length === 0) return "active";
+  if (all.every(t => t <= now)) return "expired";
+  if (all.some(t => t > now && t - now <= 30)) return "soon";
+  return "active";
+}
+
+function renderChips(str) {
+  if (!str) return '<span style="color:#2e5f7a">—</span>';
+  const now = getNow();
+  const times = str.split("-").map(s => s.trim()).filter(Boolean);
+  return times.map(t => {
+    const m = t.match(/(\d+)H(\d+)/i);
+    if (!m) return `<span class="time-chip">${t}</span>`;
+    const mins = parseInt(m[1]) * 60 + parseInt(m[2]);
+    const now2 = getNow();
+    let cls = "time-chip";
+    if (mins <= now2) cls += " past";
+    else {
+      // find next upcoming
+      cls += " next";
+    }
+    return `<span class="${cls}">${t}</span>`;
+  }).join("");
+}
+
+function setFilter(val, btn) {
+  filterLoai = val;
+  document.querySelectorAll(".btn[onclick^='setFilter']").forEach(b => b.classList.remove("active"));
+  btn.classList.add("active");
+  render();
+}
+
+function toggleHidden() {
+  showHidden = !showHidden;
+  const btn = document.getElementById("btnHidden");
+  btn.classList.toggle("active", showHidden);
+  btn.textContent = showHidden ? "👁 Ẩn đã qua giờ" : "👁 Hiện đã qua giờ";
+  render();
+}
+
+document.getElementById("search").addEventListener("input", function() {
+  searchVal = this.value.toLowerCase();
+  render();
+});
+
+function render() {
+  const tbody = document.getElementById("tbody");
+  tbody.innerHTML = "";
+  const now = getNow();
+
+  let rows = DATA.map((r, i) => ({ r, i, status: getStatus(r) }));
+
+  // Filter
+  rows = rows.filter(({ r }) => {
+    if (filterLoai !== "all" && r[1] !== filterLoai) return false;
+    if (searchVal) {
+      const hay = (r[0] + r[1] + r[2] + r[3] + r[4]).toLowerCase();
+      if (!hay.includes(searchVal)) return false;
+    }
+    return true;
+  });
+
+  // Sort: soon > active > expired; within active sort by next time
+  rows.sort((a, b) => {
+    const order = { soon: 0, active: 1, expired: 2 };
+    if (order[a.status] !== order[b.status]) return order[a.status] - order[b.status];
+    if (a.status !== "expired") {
+      const timesA = [...parseTime(a.r[2]), ...parseTime(a.r[3])].filter(t => t > now);
+      const timesB = [...parseTime(b.r[2]), ...parseTime(b.r[3])].filter(t => t > now);
+      return (timesA.length ? Math.min(...timesA) : 9999) - (timesB.length ? Math.min(...timesB) : 9999);
+    }
+    return 0;
+  });
+
+  let activeCount = 0, soonCount = 0, expiredCount = 0;
+
+  rows.forEach(({ r, i, status }) => {
+    if (status === "active") activeCount++;
+    else if (status === "soon") soonCount++;
+    else expiredCount++;
+
+    const tr = document.createElement("tr");
+    if (status === "expired") {
+      tr.className = showHidden ? "row-expired show" : "row-expired";
+    } else {
+      tr.className = status === "soon" ? "row-soon" : "row-active";
+    }
+
+    const loaiBadge = r[1] === "COOPMART"
+      ? '<span class="badge badge-mart">MART</span>'
+      : '<span class="badge badge-food">FOOD</span>';
+
+    let statusBadge = "";
+    if (status === "active") statusBadge = '<span class="badge badge-active">Đang chờ</span>';
+    else if (status === "soon") statusBadge = '<span class="badge badge-soon">⚡ Sắp xuất</span>';
+    else statusBadge = '<span class="badge badge-expired">Đã qua</span>';
+
+    tr.innerHTML = `
+      <td class="name-cell">${r[0]}</td>
+      <td>${loaiBadge}</td>
+      <td class="time-cell">${renderChips(r[2])}</td>
+      <td class="time-cell">${renderChips(r[3])}</td>
+      <td class="taiging-cell">${r[4] || '<span style="color:#2e5f7a">—</span>'}</td>
+      <td>${statusBadge}</td>
+      <td style="text-align:center"><button onclick="openEdit(${i})" style="background:none;border:none;color:#5d8aa8;cursor:pointer;font-size:16px" title="Chỉnh sửa">✏️</button></td>
+    `;
+    tbody.appendChild(tr);
+  });
+
+  // Status count
+  document.getElementById("status-count").textContent =
+    `⚡ ${soonCount} sắp xuất  •  ✅ ${activeCount} chờ  •  ⬜ ${expiredCount} đã qua`;
+}
+
+// ========== CLOCK ==========
+function updateClock() {
+  const d = new Date();
+  const hh = String(d.getHours()).padStart(2, "0");
+  const mm = String(d.getMinutes()).padStart(2, "0");
+  const ss = String(d.getSeconds()).padStart(2, "0");
+  document.getElementById("clock").textContent = `${hh}:${mm}:${ss}`;
+
+  const days = ["Chủ nhật","Thứ 2","Thứ 3","Thứ 4","Thứ 5","Thứ 6","Thứ 7"];
+  const months = ["01","02","03","04","05","06","07","08","09","10","11","12"];
+  document.getElementById("date-display").textContent =
+    `${days[d.getDay()]} — ${String(d.getDate()).padStart(2,"0")}/${months[d.getMonth()]}/${d.getFullYear()}`;
+}
+
+// ========== MODAL ==========
+function openAdd() {
+  document.getElementById("modal-title").textContent = "Thêm điểm giao hàng";
+  document.getElementById("edit-idx").value = -1;
+  document.getElementById("f-ten").value = "";
+  document.getElementById("f-loai").value = "COOPFOOD";
+  document.getElementById("f-sang").value = "";
+  document.getElementById("f-chieu").value = "";
+  document.getElementById("f-taiging").value = "";
+  document.getElementById("btn-del").style.display = "none";
+  document.getElementById("modal").classList.add("open");
+}
+
+function openEdit(idx) {
+  const r = DATA[idx];
+  document.getElementById("modal-title").textContent = "Chỉnh sửa điểm giao hàng";
+  document.getElementById("edit-idx").value = idx;
+  document.getElementById("f-ten").value = r[0];
+  document.getElementById("f-loai").value = r[1];
+  document.getElementById("f-sang").value = r[2];
+  document.getElementById("f-chieu").value = r[3];
+  document.getElementById("f-taiging").value = r[4];
+  document.getElementById("btn-del").style.display = "inline-block";
+  document.getElementById("modal").classList.add("open");
+}
+
+function closeModal() {
+  document.getElementById("modal").classList.remove("open");
+}
+
+function saveRow() {
+  const idx = parseInt(document.getElementById("edit-idx").value);
+  const row = [
+    document.getElementById("f-ten").value.trim(),
+    document.getElementById("f-loai").value,
+    document.getElementById("f-sang").value.trim().toUpperCase(),
+    document.getElementById("f-chieu").value.trim().toUpperCase(),
+    document.getElementById("f-taiging").value.trim().toUpperCase(),
+  ];
+  if (!row[0]) { alert("Vui lòng nhập tên điểm giao hàng!"); return; }
+  if (idx === -1) DATA.push(row);
+  else DATA[idx] = row;
+  closeModal();
+  render();
+}
+
+function deleteRow() {
+  const idx = parseInt(document.getElementById("edit-idx").value);
+  if (idx >= 0 && confirm("Xóa điểm này khỏi danh sách?")) {
+    DATA.splice(idx, 1);
+    closeModal();
+    render();
+  }
+}
+
+// Close modal on overlay click
+document.getElementById("modal").addEventListener("click", function(e) {
+  if (e.target === this) closeModal();
+});
+
+// Keyboard shortcut F11 hint
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") closeModal();
+});
+
+// Init
+updateClock();
+render();
+setInterval(updateClock, 1000);
+setInterval(render, 60000);
+</script>
+</body>
+</html>
